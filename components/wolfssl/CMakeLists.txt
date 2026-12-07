@@ -266,13 +266,7 @@ else()
 endif()
 
 
-# Don't include lwip requirement for benchmark and test apps.
-if( ("${CMAKE_PROJECT_NAME}" STREQUAL "wolfssl_benchmark") OR ("${CMAKE_PROJECT_NAME}" STREQUAL "wolfssl_test") )
-    message(STATUS "Not including lwip for ${CMAKE_PROJECT_NAME}")
-else()
-    # benchmark and test do not need wifi, everything else probably does:
-    set(COMPONENT_REQUIRES lwip "${THIS_ESP_TLS}") # we typically don't need lwip directly in wolfssl component
-endif()
+set(COMPONENT_REQUIRES "")
 
 # Find the user name to search for possible "wolfssl-username"
 # Reminder: Windows is  %USERNAME%, Linux is $USER
@@ -539,13 +533,10 @@ if ( ("${CONFIG_TARGET_PLATFORM}" STREQUAL "esp8266") OR ("${IDF_TARGET}" STREQU
 else()
     message(STATUS "Early expansion includes esp_timer: ${THIS_INCLUDE_TIMER}")
     message(STATUS "Early expansion includes driver: ${THIS_INCLUDE_DRIVER}")
-    set(THIS_ESP_TLS        "esp-tls")
+    set(THIS_ESP_TLS        "")
     set(THIS_INCLUDE_DRIVER "driver")
     set(THIS_INCLUDE_TIMER  "esp_timer")
     set(THIS_INCLUDE_PTHREAD "")
-    # Let the app know that we've included the esp-tls component requirement.
-    # This is critical for use the the esp-tls component. See wolfssl esp_crt_bundle.c file.
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DWOLFSSL_CMAKE_REQUIRED_ESP_TLS=1")
 endif()
 
 if(CMAKE_BUILD_EARLY_EXPANSION)

@@ -3,3 +3,7 @@ VisualGDB/
 build/
 sdkconfig
 sdkconfig.old
+.clangd
+.vimrc
+benchmarks
+logs

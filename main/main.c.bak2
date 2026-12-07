@@ -1,0 +1,55 @@
+#include "sdkconfig.h" // IWYU pragma: keep once
+#include <FreeRTOS.h>
+#include <esp_log.h>
+
+#define BENCH_TIMEOUT_MS 60000
+
+static TaskHandle_t bench_handle = NULL;
+static int has_failed;
+extern void measure_end();
+
+#define define_run_func(func, ...)                                             \
+  void run_##func##__VA_ARGS__(void *args) {                                   \
+    TaskHandle_t parent = (TaskHandle_t)args;                                  \
+    func(__VA_ARGS__);                                                         \
+    xTaskNotifyGive(parent);                                                   \
+    vTaskSuspend(NULL);                                                        \
+  }
+
+#define run_task(func, ...)                                                    \
+  do {                                                                         \
+    run_task_sec(run_##func##__VA_ARGS__);                                     \
+    if (has_failed) {                                                          \
+      return;                                                                  \
+    }                                                                          \
+  } while (0)
+
+#if !defined(TUNE_NO_SIGN) && !defined(TUNE_NO_SIGN)
+#define RUN_TASK_SIGN(func, ...) run_task(func##_sign, __VA_ARGS__)
+#define RUN_TASK_VERIFY(func, ...) run_task(func##_verify, __VA_ARGS__)
+#elif !defined(TUNE_NO_SIGN)
+#define RUN_TASK_SIGN(func, ...) run_task(func##_sign, __VA_ARGS__)
+#define RUN_TASK_VERIFY(func, ...)                                             \
+  do {                                                                         \
+  } while (0)
+#elif !defined(TUNE_NO_VERIFY)
+#define RUN_TASK_SIGN(func, ...)                                               \
+  do {                                                                         \
+  } while (0)
+#define RUN_TASK_VERIFY(func, ...) run_task(func##_verify, __VA_ARGS__)
+#endif
+
+void run_task_sec(TaskFunction_t func) {
+  xTaskCreatePinnedToCore(func, "bench", 32 * 1024,
+                          (void *)xTaskGetCurrentTaskHandle(), 5, &bench_handle,
+                          1);
+  has_failed = !ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(BENCH_TIMEOUT_MS));
+  vTaskDelete(bench_handle);
+  if (has_failed)
+    measure_end();
+  vTaskDelay(pdMS_TO_TICKS(20));
+}
+void print_test() { printf("END MAIN"); }
+define_run_func(print_test);
+
+void app_main() { run_task(print_test); }
